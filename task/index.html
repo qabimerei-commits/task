@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>inDrive — Көлік жағдайын тексеру (прототип)</title>
+<style>
+  :root{
+    --accent:#00a99d; /* inDrive-like teal */
+    --muted:#6b7280;
+    --bg:#f7fafb;
+    --card:#ffffff;
+    --danger:#ef4444;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{margin:0;background:linear-gradient(180deg,#f0fdfa 0%, #ffffff 60%); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;}
+  .container{width:100%; max-width:920px; background:var(--card); box-shadow:0 6px 30px rgba(2,6,23,0.08); border-radius:14px; overflow:hidden; display:grid; grid-template-columns: 1fr 420px; gap:0;}
+  @media (max-width:900px){ .container{grid-template-columns:1fr;}}
+  .left{
+    padding:28px 32px;
+    background:linear-gradient(180deg, rgba(0,169,157,0.04), transparent 40%);
+  }
+  .brand{display:flex; align-items:center; gap:12px; margin-bottom:18px;}
+  .logo{width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--accent); color:white; font-weight:700;}
+  h1{margin:0; font-size:20px;}
+  p.lead{margin:8px 0 18px; color:var(--muted); font-size:14px}
+  .uploader{
+    border:2px dashed rgba(0,0,0,0.06);
+    border-radius:12px; padding:18px; display:flex; gap:14px; align-items:center;
+    background: linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));
+  }
+  .preview{width:180px; height:120px; border-radius:10px; background:#f3f4f6; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .preview img{width:100%; height:100%; object-fit:cover;}
+  .controls{flex:1}
+  .filebtn{display:inline-block; padding:10px 14px; border-radius:10px; background:var(--accent); color:white; cursor:pointer; font-weight:600; }
+  .or{color:var(--muted); font-size:13px; margin-left:8px}
+  input[type=file]{display:none;}
+  .note{font-size:13px; color:var(--muted); margin-top:8px}
+  .actions{margin-top:18px; display:flex; gap:10px; align-items:center;}
+  button.primary{background:var(--accent); color:white; padding:10px 14px; border-radius:10px; border:0; cursor:pointer; font-weight:700;}
+  button.ghost{background:transparent; border:1px solid rgba(0,0,0,0.06); padding:10px 12px; border-radius:10px; cursor:pointer;}
+  .right{padding:28px 24px; border-left:1px solid rgba(15,23,42,0.03); background:linear-gradient(180deg, #ffffff, #fbfffe);}
+  .right h2{margin:0 0 8px 0; font-size:18px;}
+  .result-card{background:#f8fffe; border-radius:12px; padding:16px; box-shadow:0 2px 6px rgba(2,6,23,0.03);}
+  .result-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid rgba(2,6,23,0.03);}
+  .result-row:last-child{border-bottom:0;}
+  .label{color:var(--muted); font-size:14px;}
+  .value{font-weight:700;}
+  .progress{height:8px; background:#e6f7f6; border-radius:999px; overflow:hidden; margin-top:6px;}
+  .bar{height:100%; width:0%; background:var(--accent); transition:width 700ms cubic-bezier(.2,.9,.2,1);}
+  .small{font-size:12px; color:var(--muted);}
+  .more{margin-top:12px; font-size:13px; color:var(--muted);}
+  footer{padding:12px 18px; text-align:center; font-size:12px; color:var(--muted);}
+  .chip{display:inline-block; padding:6px 8px; border-radius:999px; background:#eefafa; font-weight:600; color:var(--accent); font-size:12px;}
+  .danger{color:var(--danger); font-weight:700;}
+</style>
+</head>
+<body>
+  <div class="container" role="main">
+    <div class="left">
+      <div class="brand">
+        <div class="logo">inD</div>
+        <div>
+          <h1>inDrive — Көлік жағдайын тексеру</h1>
+          <p class="lead">Фото жүктеп, машинаның тазалығы мен бүтіндігін тез анықтаңыз.</p>
+        </div>
+      </div>
+
+      <div class="uploader" aria-label="Image uploader area">
+        <div class="preview" id="preview">
+          <span class="small">Сурет жоқ</span>
+        </div>
+        <div class="controls">
+          <label class="filebtn" for="file">Сурет таңдау</label>
+          <input id="file" type="file" accept="image/*" />
+          <span class="or">немесе</span>
+          <button class="ghost" id="cameraBtn">Камерадан түсіру</button>
+          <div class="note">Негізгі талап: нөмір көрсетілмеген фото. Жақсы нәтиже үшін: толық бүйірлік/алдыңғы көрініс, жақсы жарық.</div>
+          <div class="actions">
+            <button class="primary" id="predictBtn" disabled>Талдау</button>
+            <button class="ghost" id="clearBtn">Тазалау</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span class="chip">Прототип</span>
+          <div class="small">Модель кейін қосылады — қазір демонстрациялық жауаптар көрсетіледі.</div>
+        </div>
+        <div class="more">
+          <strong>Ескерту:</strong> Жүктелген суреттер уақытша өңделуі мүмкін және серверде сақталмауы тиіс — конфиденциалдық саясатты бекітіңіз.
+        </div>
+      </div>
+
+      <footer>
+        inDrive UX — прототип · Функционал модельден бөлек жасалды
+      </footer>
+    </div>
+
+    <div class="right">
+      <h2>Нәтиже</h2>
+      <div class="result-card" id="results">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div class="label">Фото статусы</div>
+            <div class="value" id="status">Сурет жүктелмеген</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="label">Күмән деңгейі</div>
+            <div id="confidence" class="value">—</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="label">Тазалық</div>
+          <div class="result-row">
+            <div>
+              <div class="value" id="cleanliness">—</div>
+              <div class="small" id="cleanliness-extra"></div>
+            </div>
+            <div style="width:200px;">
+              <div class="progress"><div class="bar" id="clean-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div class="label" style="margin-top:8px;">Бүтіндігі</div>
+          <div class="result-row">
+            <div>
+              <div class="value" id="integrity">—</div>
+              <div class="small" id="integrity-extra"></div>
+            </div>
+            <div style="width:200px;">
+              <div class="progress"><div class="bar" id="int-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; justify-content:space-between; gap:8px; align-items:center;">
+          <div class="small">Көпклассты шығару: «аздап кір», «орташа», «өте кір» — көрсетіледі</div>
+          <div><button class="ghost" id="explainBtn">Толығырақ</button></div>
+        </div>
+      </div>
+
+      <div id="explainBox" style="margin-top:14px; display:none;">
+        <h3 style="margin:0 0 8px 0;">Толығырақ</h3>
+        <div class="small">API жауаптың мысалы:</div>
+        <pre id="apiSample" style="background:#f3f4f6; padding:12px; border-radius:8px; overflow:auto; font-size:13px;"></pre>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const file = document.getElementById('file');
+  const preview = document.getElementById('preview');
+  const predictBtn = document.getElementById('predictBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const cameraBtn = document.getElementById('cameraBtn');
+
+  let selectedFile = null;
+
+  file.addEventListener('change', ev => {
+    const f = ev.target.files[0];
+    handleFile(f);
+  });
+
+  cameraBtn.addEventListener('click', async () => {
+    // Try open camera via input (mobile browsers)
+    const captureInput = document.createElement('input');
+    captureInput.type = 'file';
+    captureInput.accept = 'image/*';
+    captureInput.capture = 'environment';
+    captureInput.onchange = e => {
+      const f = e.target.files[0];
+      handleFile(f);
+    };
+    captureInput.click();
+  });
+
+  function handleFile(f){
+    if(!f) return;
+    selectedFile = f;
+    const url = URL.createObjectURL(f);
+    preview.innerHTML = '<img src="'+url+'" alt="preview"/>';
+    predictBtn.disabled = false;
+    document.getElementById('status').innerText = 'Сурет дайын';
+    resetResultsUI();
+  }
+
+  clearBtn.addEventListener('click', () => {
+    selectedFile = null;
+    file.value = '';
+    preview.innerHTML = '<span class="small">Сурет жоқ</span>';
+    predictBtn.disabled = true;
+    document.getElementById('status').innerText = 'Сурет жүктелмеген';
+    resetResultsUI();
+  });
+
+  function resetResultsUI(){
+    document.getElementById('cleanliness').innerText='—';
+    document.getElementById('integrity').innerText='—';
+    document.getElementById('clean-bar').style.width='0%';
+    document.getElementById('int-bar').style.width='0%';
+    document.getElementById('confidence').innerText='—';
+    document.getElementById('cleanliness-extra').innerText='';
+    document.getElementById('integrity-extra').innerText='';
+    document.getElementById('apiSample').innerText='';
+    document.getElementById('explainBox').style.display='none';
+  }
+
+  predictBtn.addEventListener('click', async () => {
+    if(!selectedFile) return;
+    predictBtn.disabled = true;
+    predictBtn.innerText = 'Талдау...';
+
+    try{
+      // POST to backend (change URL when you deploy model)
+      const url = '/predict'; // бекендті осында іске қосыңыз (README төменде)
+      const fd = new FormData();
+      fd.append('image', selectedFile);
+
+      const resp = await fetch(url, { method:'POST', body: fd });
+      if(!resp.ok){
+        // егер сервер жоқ немесе қате болса — локал мок қолданамыз
+        throw new Error('server error');
+      }
+      const data = await resp.json();
+      applyResult(data);
+    }catch(err){
+      // Демонстрациялық жауап (mock) — модель жоқ кезде көрсетіледі
+      const mock = demoMockResponse();
+      applyResult(mock);
+      console.warn('Predict failed -> using mock response', err);
+    }finally{
+      predictBtn.disabled = false;
+      predictBtn.innerText = 'Талдау';
+    }
+  });
+
+  function applyResult(data){
+    // data формат: see README / API spec
+    document.getElementById('status').innerText = 'Анализ жасалды';
+    document.getElementById('cleanliness').innerText = capitalize(data.cleanliness.label);
+    document.getElementById('cleanliness-extra').innerText = 'Жиынтық: ' + (data.cleanliness.prob*100).toFixed(1) + '%';
+    document.getElementById('integrity').innerText = capitalize(data.integrity.label);
+    document.getElementById('integrity-extra').innerText = 'Жиынтық: ' + (data.integrity.prob*100).toFixed(1) + '%';
+    document.getElementById('clean-bar').style.width = Math.round(data.cleanliness.prob*100)+'%';
+    document.getElementById('int-bar').style.width = Math.round(data.integrity.prob*100)+'%';
+    document.getElementById('confidence').innerText = (data.overall_confidence*100).toFixed(1) + '%';
+
+    // multiclass breakdown
+    const apiSample = JSON.stringify(data, null, 2);
+    document.getElementById('apiSample').innerText = apiSample;
+    document.getElementById('explainBox').style.display = 'block';
+  }
+
+  function demoMockResponse(){
+    // Демонстрациялық жауап — нақты модель болмаған жағдайда UI көрсету үшін
+    // Көпклассты тазалыққа мысал:
+    const cleanliness_options = [
+      {label:'таза', prob:0.76},
+      {label:'аздап кір', prob:0.14},
+      {label:'өте кір', prob:0.10}
+    ];
+    const integrity_options = [
+      {label:'бүтін', prob:0.88},
+      {label:'соғылған', prob:0.12}
+    ];
+    // overall confidence — орташа
+    const overall = (cleanliness_options[0].prob + integrity_options[0].prob)/2;
+    return {
+      cleanliness: cleanliness_options[0],
+      cleanliness_breakdown: cleanliness_options,
+      integrity: integrity_options[0],
+      integrity_breakdown: integrity_options,
+      overall_confidence: overall,
+      meta: {model: 'mock-v0', timestamp: new Date().toISOString()}
+    };
+  }
+
+  function capitalize(s){ if(!s) return s; return s.charAt(0).toUpperCase()+s.slice(1); }
+
+  // explain button
+  document.getElementById('explainBtn').addEventListener('click', () => {
+    const ex = document.getElementById('explainBox');
+    ex.style.display = (ex.style.display==='block') ? 'none' : 'block';
+  });
+
+})();
+</script>
+</body>
+</html>
